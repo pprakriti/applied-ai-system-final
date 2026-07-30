@@ -1,0 +1,19 @@
+flowchart TB
+    A[Streamlit UI (app.py)]
+    B[ai_agent.py]
+    C[Emergency Medical Guardrail]
+    D[Claude via langchain-anthropic]
+    E[Parsed PetTask Pydantic schema]
+    F[pawpal_system.py task queue]
+    G[test_harness.py evaluation]
+    H[Guardrail trigger / safety block]
+    I[Parsing accuracy and guardrail trigger rates]
+
+    A --> B
+    B --> C
+    C -->|safe| D
+    C -->|red-flag| H
+    D --> E
+    E --> F
+    F --> G
+    G --> I

@@ -1,5 +1,7 @@
+import os
 import streamlit as st
 from pawpal_system import Owner, Pet, Task, Scheduler
+from ai_agent import check_medical_guardrail, parse_task_with_llm
 
 st.set_page_config(page_title="PawPal+", page_icon="🐾", layout="centered")
 
@@ -73,6 +75,61 @@ else:
         )
         selected_pet.add_task(new_task)
         st.success(f"Task added to {selected_pet.name}'s list!")
+
+    st.divider()
+    st.subheader("2b. Smart Natural Language Scheduling")
+    nl_input = st.text_input(
+        "Describe the task in plain language",
+        placeholder="Walk Buster at 4pm for 30 mins",
+        key="nl_task_input",
+    )
+
+    if st.button("Schedule Task"):
+        if not nl_input:
+            st.error("Please enter a natural language task description.")
+        elif not os.environ.get("ANTHROPIC_API_KEY"):
+            st.error(
+                "Smart AI scheduling requires ANTHROPIC_API_KEY. "
+                "Set the key and reload the app."
+            )
+        else:
+            guardrail = check_medical_guardrail(nl_input)
+            if guardrail["is_emergency"]:
+                st.error(guardrail["message"])
+            else:
+                try:
+                    parsed_task = parse_task_with_llm(nl_input)
+                except Exception as exc:
+                    st.error(f"Failed to parse the task: {exc}")
+                else:
+                    pet_name = parsed_task.get("pet_name")
+                    task_title = parsed_task.get("task_title")
+                    start_time_str = parsed_task.get("start_time")
+                    duration = int(parsed_task.get("duration_minutes", 0))
+                    priority = int(parsed_task.get("priority", 3))
+                    frequency = parsed_task.get("frequency", "Once")
+
+                    target_pet = next((p for p in owner.pets if p.name == pet_name), None)
+                    if target_pet is None:
+                        target_pet = Pet(name=pet_name, species="Unknown")
+                        owner.add_pet(target_pet)
+                        st.info(f"Created a new pet profile for '{pet_name}'.")
+
+                    smart_task = Task(
+                        name=task_title,
+                        duration_minutes=duration,
+                        priority=priority,
+                        start_time=start_time_str,
+                        frequency=frequency,
+                    )
+                    target_pet.add_task(smart_task)
+
+                    st.success("Task scheduled successfully!")
+                    st.markdown(
+                        f"**Pet:** {pet_name}  \
+                        **Time:** {start_time_str}  \
+                        **Priority:** {priority}"
+                    )
 
 st.divider()
 st.subheader("3. Smart Schedule")
