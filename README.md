@@ -163,8 +163,7 @@ The system validates AI inputs using the following checks:
 
 ## Portfolio Artifact
 
-- GitHub repository: `https://github.com/your-github-username/applied-ai-system-final`
-- Loom walkthrough (optional): _Add your Loom link here_
+- GitHub repository: https://github.com/pprakriti/applied-ai-system-final
 
 ## Presentation Notes
 

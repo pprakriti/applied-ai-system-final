@@ -1,4 +1,18 @@
-venv/
+# Python cache
 __pycache__/
-.streamlit/secrets.toml
+*.py[cod]
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment variables / secrets
 .env
+.streamlit/secrets.toml
+
+# Testing cache
+.pytest_cache/
+
+# OS / editor files
+.DS_Store
+.vscode/
