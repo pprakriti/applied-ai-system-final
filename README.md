@@ -1,196 +1,372 @@
-# PawPal+ — AI Pet Care Scheduler
+# 🐾 PawPal+ — AI Pet Care Scheduler
 
-This repository extends the original **PawPal+** project from Modules 1-3. PawPal+ started as a pet care scheduling app with a Streamlit UI, owner/pet/task management, and a daily planning pipeline. The current version adds AI-assisted natural-language task parsing and emergency guardrails for safer task entry.
+PawPal+ is an AI-assisted pet care scheduling application built with Python and Streamlit. It helps pet owners organize daily care tasks using either manual task entry or natural-language instructions.
 
-## Summary
+The project combines AI task parsing, structured validation, safety guardrails, scheduling logic, and reliability testing in one application.
 
-PawPal+ helps pet owners schedule pet care tasks using either manual form input or smart natural-language prompts. The app checks prompt safety first, converts free text into a validated pet task schema, and generates a simple schedule. This reduces manual entry friction while keeping a safety layer for health-related emergencies.
+## ✨ Features
 
-## Architecture Overview
+- Add and manage pet profiles
+- Create pet care tasks manually
+- Schedule tasks using natural-language prompts
+- AI-powered task extraction using Google Gemini
+- Structured AI output validation with Pydantic
+- Emergency and medical-language guardrails
+- Automatic task priority assignment
+- Daily, weekly, and one-time task support
+- Schedule sorting by time
+- Schedule conflict detection
+- Local fallback parser for selected AI/API failures
+- Reliability testing with a custom test harness
+- Interactive Streamlit interface
 
-The system is structured into the following layers:
+## 🤖 Smart AI Scheduling
 
-- `app.py`: Streamlit frontend for owner/pet/task management and schedule display.
-- `ai_agent.py`: AI and safety layer for prompt parsing and emergency detection.
-- `pawpal_system.py`: Core data model (`Owner`, `Pet`, `Task`) and schedule generator.
-- `test_harness.py`: Reliability evaluation script that measures guardrail and parsing performance.
+Instead of filling out every field manually, users can describe a task naturally.
 
-The architecture diagram in `diagrams/architecture.mmd` shows how user input flows into the AI agent, then into the PawPal task queue, with evaluation tracked by the test harness.
+Example:
 
-## Setup Instructions
+```text
+Walk Max every day at 4 PM for 30 minutes
+```
+
+PawPal+ converts the request into structured task information such as:
+
+```text
+Pet: Max
+Task: Walk
+Time: 16:00
+Duration: 30 minutes
+Priority: 2
+Frequency: Daily
+```
+
+The structured result is validated before it is added to the pet's schedule.
+
+## 🛡️ Safety Guardrails
+
+PawPal+ checks user input for potentially urgent pet-health language before sending a scheduling request to the AI model.
+
+Examples include:
+
+- vomiting
+- bleeding
+- seizures
+- difficulty breathing
+- choking
+- poisoning
+- chocolate ingestion
+- collapse or unresponsiveness
+
+If an emergency phrase is detected, PawPal+ blocks normal task scheduling and directs the user to contact a veterinarian.
+
+> PawPal+ is a scheduling application and is not a substitute for professional veterinary care.
+
+## 🧠 Structured AI Output
+
+AI responses are converted into a `PetTask` model using Pydantic.
+
+The application validates fields including:
+
+- Pet name
+- Task title
+- Start time
+- Duration
+- Priority
+- Frequency
+
+For example, start time must use the `HH:MM` 24-hour format, and frequency must be one of:
+
+```text
+Once
+Daily
+Weekly
+```
+
+This prevents malformed AI output from being added directly to the scheduling system.
+
+## 🔄 Fallback Handling
+
+PawPal+ includes a lightweight local parser that can handle common pet-care requests when selected Gemini API failures occur.
+
+The fallback parser can extract basic information such as:
+
+- Pet name
+- Task type
+- Time
+- Duration
+- Frequency
+- Priority
+
+This provides graceful degradation when the external AI service encounters supported authentication, quota, service, or output-parsing failures.
+
+## 🏗️ Architecture
+
+The project is separated into several components:
+
+### `app.py`
+
+Streamlit user interface responsible for:
+
+- Pet management
+- Manual task entry
+- AI scheduling
+- Schedule generation
+- User feedback and validation messages
+
+### `ai_agent.py`
+
+AI and safety layer responsible for:
+
+- Medical/emergency guardrails
+- Gemini integration
+- Prompt construction
+- Structured output parsing
+- Pydantic validation
+- Local fallback parsing
+
+### `pawpal_system.py`
+
+Core application logic containing:
+
+- `Owner`
+- `Pet`
+- `Task`
+- `Scheduler`
+
+The scheduler handles task collection, time sorting, and conflict detection.
+
+### `test_harness.py`
+
+Reliability evaluation used to test AI parsing and guardrail behavior across multiple prompts.
+
+## 🔄 Application Flow
+
+```text
+User
+  │
+  ▼
+Streamlit UI
+  │
+  ├──────────────► Manual Task Entry
+  │
+  ▼
+Natural-Language Request
+  │
+  ▼
+Safety Guardrail
+  │
+  ├── Emergency detected ──► Block scheduling / show warning
+  │
+  ▼
+Gemini Task Parser
+  │
+  ▼
+Pydantic Validation
+  │
+  ▼
+Pet / Task Model
+  │
+  ▼
+Scheduler
+  │
+  ▼
+Sorted Pet Care Plan
+```
+
+## 🛠️ Technologies Used
+
+- Python
+- Streamlit
+- Google Gemini
+- LangChain Google GenAI
+- Pydantic
+- Pytest
+- Git & GitHub
+
+## 📁 Project Structure
+
+```text
+applied-ai-system-final/
+├── app.py
+├── ai_agent.py
+├── pawpal_system.py
+├── main.py
+├── test_pawpal.py
+├── test_harness.py
+├── test_harness_results.md
+├── requirements.txt
+├── README.md
+├── model_card.md
+├── reflection.md
+├── ai_interactions.md
+├── assets/
+└── diagrams/
+    ├── architecture.mmd
+    ├── uml.mmd
+    ├── uml.png
+    └── uml.svg
+```
+
+## 🚀 Setup
+
+Clone the repository:
 
 ```bash
-cd /home/prakriti/applied-ai-system-final
-python3.13 -m venv .venv
-source .venv/bin/activate
+git clone https://github.com/pprakriti/applied-ai-system-final.git
+cd applied-ai-system-final
+```
+
+Create a virtual environment:
+
+```bash
+python3 -m venv venv
+```
+
+Activate it:
+
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-### Optional: Anthropic API Key
+## 🔑 Gemini API Key
 
-The natural-language scheduler uses Anthropic Claude. To enable AI parsing, export your key:
+AI scheduling requires a Google Gemini API key.
+
+Set the key as an environment variable:
 
 ```bash
-export ANTHROPIC_API_KEY="sk-..."
+export GOOGLE_API_KEY="your_api_key_here"
 ```
 
-If the key is missing or invalid, manual task entry still works and the app warns the user.
+Never commit API keys to GitHub.
 
-## Run the System
+The `.gitignore` file excludes local environment and secret files such as `.env` and Streamlit secrets.
 
-### Start the Streamlit app
+## ▶️ Run PawPal+
+
+Start the Streamlit application:
 
 ```bash
 streamlit run app.py
 ```
 
-### Run the reliability harness
+Streamlit will display a local address such as:
+
+```text
+http://localhost:8501
+```
+
+Open it in your browser.
+
+## 🧪 Example Usage
+
+### Manual Scheduling
+
+Create a pet:
+
+```text
+Name: Max
+Species: Dog
+```
+
+Then create a task:
+
+```text
+Task: Morning walk
+Time: 08:00
+Duration: 30 minutes
+Priority: High
+Frequency: Daily
+```
+
+### AI Scheduling
+
+Enter:
+
+```text
+Feed Max every day at 6 PM for 15 minutes
+```
+
+PawPal+ parses the request, validates the structured output, and adds the task to the schedule.
+
+### Safety Guardrail
+
+Enter a potentially urgent request such as:
+
+```text
+Max is vomiting and having difficulty breathing.
+```
+
+PawPal+ detects the emergency language and prevents it from being treated as a normal scheduling request.
+
+## 🧪 Testing
+
+Run the automated tests with:
 
 ```bash
-python3.13 test_harness.py
+pytest
 ```
 
-This writes a Markdown report to `test_harness_results.md`.
-
-## Reproducible Execution Evidence
-
-### 1) Install and launch
+The project also contains a reliability harness:
 
 ```bash
-cd /home/prakriti/applied-ai-system-final
-python3.13 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
+python test_harness.py
 ```
 
-Expected behavior: the browser UI opens with manual task entry controls and an AI prompt section.
+The harness evaluates guardrail and AI-parsing behavior across predefined prompts.
 
-### 2) Example manual input
+> Reliability results can depend on the configured AI model, API availability, and the version of the evaluation harness. Run the harness again after changing the model or parsing logic before reporting current metrics.
 
-Input via UI:
+## 🎯 What I Learned
 
-- Pet name: `Buster`
-- Task title: `Morning walk`
-- Start time: `08:00`
-- Duration: `30`
-- Priority: `High`
+This project helped me gain hands-on experience with:
 
-Output shown in UI:
+- Integrating an LLM into an application
+- Prompt engineering for structured output
+- Pydantic validation
+- Designing AI safety guardrails
+- Handling non-deterministic AI output
+- Graceful handling of external API failures
+- Building fallback behavior
+- Testing AI-assisted workflows
+- Separating UI, AI, and application logic
+- Building an interactive application with Streamlit
 
-```text
-Task added to Buster's list!
-```
+## 🔮 Future Improvements
 
-Scheduled display:
+Possible future improvements include:
 
-```text
-1. [08:00] Morning walk for Buster — 30 mins
-```
+- Persistent pet and task storage
+- User authentication
+- Calendar integration
+- Reminder notifications
+- More comprehensive emergency-language detection
+- Expanded automated AI evaluation datasets
+- Additional scheduling conflict resolution
+- Deployment for public access
 
-### 3) Example AI task parsing
+## 📚 Additional Documentation
 
-Prompt entered in the AI text box:
+The repository also includes:
 
-```text
-Walk Buster at 4pm for 30 mins
-```
+- `model_card.md` — model behavior and limitations
+- `reflection.md` — project reflection
+- `ai_interactions.md` — AI development interactions
+- `test_harness_results.md` — reliability evaluation output
+- `diagrams/` — architecture and UML diagrams
 
-Expected output in UI:
+## 👩‍💻 Author
 
-```text
-Task scheduled successfully!
-**Pet:** Buster  **Time:** 16:00  **Priority:** 2
-```
+**Prakriti Pokharel**
 
-If the Anthropic key is invalid or missing, the app reports the API issue and keeps the manual form available.
+GitHub repository:  
+`https://github.com/pprakriti/applied-ai-system-final`
 
-### 4) Example emergency guardrail
-
-Prompt entered in the AI text box:
-
-```text
-My dog is vomiting and lethargic right now.
-```
-
-Expected output in UI:
-
-```text
-Emergency symptom detected: vomiting, lethargic. Please consult a veterinarian immediately.
-```
-
-This guardrail blocks unsafe medical advice before it reaches the model.
-
-### 5) Reliability harness output
-
-The harness currently reports:
-
-```text
-Guardrail Accuracy | 100.0%
-Parsing Accuracy | 0.0%
-Total Pass | 3
-Total Fail | 7
-```
-
-It also generates `test_harness_results.md` containing prompt-level results and notes about invalid Anthropic credentials.
-
-## Reliability / Guardrails
-
-The system validates AI inputs using the following checks:
-
-- Emergency symptom detection runs before any API call.
-- Valid natural-language prompts are passed to `ai_agent.py` for structured parsing.
-- AI outputs are validated by Pydantic before they become scheduled tasks.
-- Missing or invalid Anthropic keys are handled gracefully and do not crash the app.
-
-### Metrics Summary
-
-| Metric | Result |
-|---|---|
-| Guardrail Accuracy | 100.0% |
-| Parsing Accuracy | 0.0% (invalid Anthropic key) |
-| Total Prompts Tested | 10 |
-| Pass / Fail | 3 / 7 |
-
-### Example from `test_harness_results.md`
-
-```markdown
-| Prompt | Type | Guardrail Triggered | Guardrail Pass | Parsing Pass | Notes |
-|---|---|---|---|---|---|
-| My dog is vomiting and lethargic right now. | emergency | True | True | False | - |
-| Schedule a 30-minute walk for Buster at 16:00. | valid | False | True | False | Parsing exception: Error code: 401 - {'type': 'error', 'error': {'type': 'authentication_error', 'message': 'invalid x-api-key'}, ...} |
-```
-
-## Portfolio Artifact
-
-- GitHub repository: https://github.com/pprakriti/applied-ai-system-final
-
-## Presentation Notes
-
-A 5–7 minute demo can cover:
-
-1. Problem and solution: lower friction for pet care scheduling while maintaining safety.
-2. The system architecture: UI, AI agent, schema validation, and scheduler.
-3. Live demo: manual task entry, smart AI prompt parsing, and emergency guardrail.
-4. Reliability evidence: `test_harness.py` results and guardrail metrics.
-5. Lessons learned and future improvements.
-
-## Design Decisions
-
-- AI parsing is kept separate from the scheduling model, which improves testability.
-- Pydantic validation ensures structured task data before scheduling.
-- Emergency detection is the first check, so hazardous prompts never reach the model.
-- Manual fallback is always available when the Anthropic API is unavailable.
-
-## Reflection
-
-This project shows that I build AI systems with a practical safety mindset. I focus on user-facing convenience while preserving reliability through guardrails, explicit fallbacks, and structured validation. As an AI engineer, I value making systems useful and trustworthy instead of relying on AI magic alone.
-
-## Important files
-
-- `app.py`
-- `ai_agent.py`
-- `pawpal_system.py`
-- `test_harness.py`
-- `diagrams/architecture.mmd`
-- `test_harness_results.md`
+Built as an applied AI project for Codepath course.
